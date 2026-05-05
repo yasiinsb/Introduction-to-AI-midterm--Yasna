@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academic Transfer Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c6fff;
+    --accent2: #ff6f91;
+    --text: #e8e8f0;
+    --muted: #6a6a7a;
+    --yes: #4ade80;
+    --no: #f87171;
+    --na: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,111,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,111,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  header {
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(124,111,255,0.15);
+    border: 1px solid rgba(124,111,255,0.3);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .program-name {
+    margin-top: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .program-name span {
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  /* Section labels */
+  .section-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* Controls bar */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 10px 36px 10px 14px;
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a6a7a' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    transition: border-color 0.2s;
+    min-width: 260px;
+  }
+
+  select:hover { border-color: var(--accent); }
+  select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,111,255,0.1); }
+
+  .btn-transfer {
+    background: var(--accent);
+    color: white;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 11px 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+    align-self: flex-end;
+  }
+
+  .btn-transfer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .btn-transfer:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(124,111,255,0.4); }
+  .btn-transfer:hover::after { opacity: 0.08; }
+  .btn-transfer:active { transform: translateY(0); }
+
+  /* Tables */
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 40px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 16px;
+    text-align: left;
+  }
+
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(42,42,58,0.6);
+    font-size: 12px;
+    line-height: 1.5;
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  tbody tr {
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: rgba(124,111,255,0.04); }
+
+  .pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+
+  .pill-yes { background: rgba(74,222,128,0.12); color: var(--yes); border: 1px solid rgba(74,222,128,0.25); }
+  .pill-no  { background: rgba(248,113,113,0.1);  color: var(--no);  border: 1px solid rgba(248,113,113,0.2); }
+  .pill-na  { background: rgba(251,146,60,0.1);   color: var(--na);  border: 1px solid rgba(251,146,60,0.2); }
+
+  /* Equivalency section */
+  #equiv-section {
+    display: none;
+    animation: fadeSlideUp 0.4s ease forwards;
+  }
+
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .equiv-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+
+  .equiv-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .equiv-subtitle {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .arrow-col {
+    color: var(--muted);
+    text-align: center;
+    width: 32px;
+  }
+
+  td.na-cell { color: var(--na); }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 36px 0;
+  }
+
+  /* Stats bar */
+  .stats {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">Academic Transfer Planner</div>
+    <h1>Course<br>Equivalency</h1>
+    <p class="program-name">Current program: <span>Computer Science</span></p>
+  </header>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-group">
+      <div class="section-label">Target Program</div>
+      <select id="programSelect">
+        <option value="">— select a program —</option>
+        <option value="CE">Computer Engineering</option>
+        <option value="CivilE">Civil Engineering</option>
+        <option value="EEE">Electrical and Electronics Engineering</option>
+      </select>
+    </div>
+    <button class="btn-transfer" onclick="runTransfer()">Transfer →</button>
+  </div>
+
+  <!-- Course list section -->
+  <div class="section-label">My Courses</div>
+  <div class="table-wrap">
+    <table id="courseTable">
+      <thead>
+        <tr>
+          <th>Course</th>
+          <th>Passed</th>
+        </tr>
+      </thead>
+      <tbody id="courseBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats" id="statsBar"></div>
+
+  <hr class="divider">
+
+  <!-- Equivalency section -->
+  <div id="equiv-section">
+    <div class="equiv-header">
+      <div class="equiv-title">Transfer Equivalency Table</div>
+      <div class="equiv-subtitle" id="equivSubtitle"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>CS Course (Passed)</th>
+            <th style="text-align:center;width:40px"></th>
+            <th id="equivHeader">Equivalent in Target Program</th>
+          </tr>
+        </thead>
+        <tbody id="equivBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── Course data ───────────────────────────────────────────────────────────────
+// Format: { name, passed }
+// "passed" reflects Argus records + 5 bonus courses always "Yes"
+const courses = [
+  // Core CS — passed
+  { name: "Calculus I",                                passed: true },
+  { name: "Calculus II",                               passed: true },
+  { name: "Linear Algebra",                            passed: true },
+  { name: "Discrete Mathematics",                      passed: true },
+  { name: "Introduction to Programming",               passed: true },
+  { name: "Data Structures and Algorithms",            passed: true },
+  { name: "Object-Oriented Programming",               passed: true },
+  { name: "Computer Organization and Architecture",    passed: true },
+  { name: "Operating Systems",                         passed: true },
+  { name: "Database Management Systems",               passed: true },
+  { name: "Computer Networks",                         passed: true },
+  { name: "Software Engineering",                      passed: true },
+  { name: "Probability and Statistics",                passed: true },
+  { name: "Physics I",                                 passed: true },
+  { name: "Physics II",                                passed: true },
+  // In-progress / not yet passed
+  { name: "Algorithms Analysis and Design",            passed: false },
+  { name: "Artificial Intelligence",                   passed: false },
+  { name: "Machine Learning",                          passed: false },
+  { name: "Web Development",                           passed: false },
+  { name: "Compiler Design",                           passed: false },
+  // 5 additional courses — always Yes
+  { name: "Technical English",                         passed: true },
+  { name: "Ethics in Computing",                       passed: true },
+  { name: "Numerical Methods",                         passed: true },
+  { name: "Human-Computer Interaction",                passed: true },
+  { name: "Computer Graphics",                         passed: true },
+];
+
+// ─── Equivalency maps ──────────────────────────────────────────────────────────
+// Keyed by course name → target course name (or null for N/A)
+const equivalencies = {
+  CE: {
+    "Calculus I":                                "Calculus I",
+    "Calculus II":                               "Calculus II",
+    "Linear Algebra":                            "Linear Algebra",
+    "Discrete Mathematics":                      "Digital Logic Design",
+    "Introduction to Programming":               "Introduction to Programming for Engineers",
+    "Data Structures and Algorithms":            "Data Structures",
+    "Object-Oriented Programming":               "N/A",
+    "Computer Organization and Architecture":   "Computer Architecture",
+    "Operating Systems":                         "Embedded Systems",
+    "Database Management Systems":               "N/A",
+    "Computer Networks":                         "Computer Networks",
+    "Software Engineering":                      "N/A",
+    "Probability and Statistics":                "Probability and Random Processes",
+    "Physics I":                                 "Physics I",
+    "Physics II":                                "Physics II",
+    "Technical English":                         "Technical English",
+    "Ethics in Computing":                       "Engineering Ethics",
+    "Numerical Methods":                         "Numerical Methods for Engineers",
+    "Human-Computer Interaction":                "N/A",
+    "Computer Graphics":                         "N/A",
+  },
+  CivilE: {
+    "Calculus I":                                "Calculus I",
+    "Calculus II":                               "Calculus II",
+    "Linear Algebra":                            "Linear Algebra",
+    "Discrete Mathematics":                      "N/A",
+    "Introduction to Programming":               "Programming for Civil Engineers",
+    "Data Structures and Algorithms":            "N/A",
+    "Object-Oriented Programming":               "N/A",
+    "Computer Organization and Architecture":    "N/A",
+    "Operating Systems":                         "N/A",
+    "Database Management Systems":               "N/A",
+    "Computer Networks":                         "N/A",
+    "Software Engineering":                      "N/A",
+    "Probability and Statistics":                "Statistics and Probability for Engineers",
+    "Physics I":                                 "Physics I",
+    "Physics II":                                "Physics II",
+    "Technical English":                         "Technical English",
+    "Ethics in Computing":                       "Professional Ethics",
+    "Numerical Methods":                         "Numerical Methods",
+    "Human-Computer Interaction":                "N/A",
+    "Computer Graphics":                         "Engineering Drawing and CAD",
+  },
+  EEE: {
+    "Calculus I":                                "Calculus I",
+    "Calculus II":                               "Calculus II",
+    "Linear Algebra":                            "Linear Algebra",
+    "Discrete Mathematics":                      "Digital Circuits and Logic Design",
+    "Introduction to Programming":               "Programming for EE",
+    "Data Structures and Algorithms":            "N/A",
+    "Object-Oriented Programming":               "N/A",
+    "Computer Organization and Architecture":    "Microprocessors and Microcontrollers",
+    "Operating Systems":                         "Real-Time Operating Systems",
+    "Database Management Systems":               "N/A",
+    "Computer Networks":                         "Communication Systems",
+    "Software Engineering":                      "N/A",
+    "Probability and Statistics":                "Probability and Random Variables",
+    "Physics I":                                 "Physics I",
+    "Physics II":                                "Electromagnetism",
+    "Technical English":                         "Technical English",
+    "Ethics in Computing":                       "Engineering Ethics",
+    "Numerical Methods":                         "Numerical Methods",
+    "Human-Computer Interaction":                "N/A",
+    "Computer Graphics":                         "N/A",
+  },
+};
+
+const programLabels = {
+  CE:     "Computer Engineering",
+  CivilE: "Civil Engineering",
+  EEE:    "Electrical and Electronics Engineering",
+};
+
+// ─── Render course list on load ────────────────────────────────────────────────
+function renderCourseTable() {
+  const tbody = document.getElementById('courseBody');
+  tbody.innerHTML = '';
+  let passed = 0, total = courses.length;
+  courses.forEach(c => {
+    const tr = document.createElement('tr');
+    const pillClass = c.passed ? 'pill-yes' : 'pill-no';
+    const pillText  = c.passed ? 'Yes' : 'No';
+    tr.innerHTML = `
+      <td>${c.name}</td>
+      <td><span class="pill ${pillClass}">${pillText}</span></td>
+    `;
+    tbody.appendChild(tr);
+    if (c.passed) passed++;
+  });
+
+  const statsBar = document.getElementById('statsBar');
+  statsBar.innerHTML = `
+    <div class="stat"><div class="stat-value">${total}</div><div class="stat-label">Total Courses</div></div>
+    <div class="stat"><div class="stat-value">${passed}</div><div class="stat-label">Passed</div></div>
+    <div class="stat"><div class="stat-value">${total - passed}</div><div class="stat-label">In Progress / Failed</div></div>
+  `;
+}
+
+// ─── Transfer logic ────────────────────────────────────────────────────────────
+function runTransfer() {
+  const sel = document.getElementById('programSelect').value;
+  if (!sel) {
+    alert('Please select a target program first.');
+    return;
+  }
+
+  const map = equivalencies[sel];
+  const label = programLabels[sel];
+
+  document.getElementById('equivHeader').textContent = `Equivalent in ${label}`;
+  document.getElementById('equivSubtitle').textContent = `→ ${label}`;
+
+  const passedCourses = courses.filter(c => c.passed);
+  const tbody = document.getElementById('equivBody');
+  tbody.innerHTML = '';
+
+  let matched = 0;
+  passedCourses.forEach(c => {
+    const equiv = map[c.name] ?? 'N/A';
+    const isNA = equiv === 'N/A';
+    if (!isNA) matched++;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${c.name}</td>
+      <td class="arrow-col">→</td>
+      <td ${isNA ? 'class="na-cell"' : ''}>${isNA ? '<span class="pill pill-na">N/A</span>' : equiv}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const section = document.getElementById('equiv-section');
+  section.style.display = 'none';
+  // Force reflow to restart animation
+  void section.offsetHeight;
+  section.style.display = 'block';
+
+  // Update stats
+  const statsBar = document.getElementById('statsBar');
+  const total = courses.length;
+  const passed = passedCourses.length;
+  statsBar.innerHTML = `
+    <div class="stat"><div class="stat-value">${total}</div><div class="stat-label">Total Courses</div></div>
+    <div class="stat"><div class="stat-value">${passed}</div><div class="stat-label">Passed</div></div>
+    <div class="stat"><div class="stat-value">${total - passed}</div><div class="stat-label">In Progress / Failed</div></div>
+    <div class="stat"><div class="stat-value" style="color:var(--yes)">${matched}</div><div class="stat-label">Equivalencies Found</div></div>
+    <div class="stat"><div class="stat-value" style="color:var(--na)">${passed - matched}</div><div class="stat-label">No Equivalent</div></div>
+  `;
+}
+
+// ─── Init ──────────────────────────────────────────────────────────────────────
+renderCourseTable();
+</script>
+</body>
+</html>
